@@ -1,6 +1,6 @@
 # Expediente Digital
 
-Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar documentos. Este repositorio contiene la **Fase 1 funcional**: base técnica, modelo de datos, migraciones, datos de demostración, autenticación y gestión de usuarios.
+Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar documentos. Este repositorio contiene las **Fases 1 y 2 funcionales**: base técnica, autenticación, usuarios, expedientes, tipos documentales y reglas configurables de nombres.
 
 ## Arquitectura
 
@@ -76,6 +76,13 @@ repositorio. El archivo `.env.local` está ignorado por Git.
 | GET | `/api/users` | Administrador | Listar usuarios |
 | POST | `/api/users` | Administrador | Crear usuario |
 | PATCH | `/api/users/:id` | Administrador | Activar/desactivar |
+| GET/POST | `/api/cases` | Autenticado | Buscar y crear expedientes |
+| GET/PATCH | `/api/cases/:id` | Autenticado | Consultar y actualizar expediente |
+| GET/POST | `/api/document-types` | Autenticado/Admin | Listar y crear tipos |
+| GET/PATCH | `/api/document-types/:id` | Autenticado/Admin | Consultar y actualizar tipos |
+| GET/POST | `/api/naming-rules` | Autenticado/Admin | Listar y crear reglas |
+| GET/PATCH | `/api/naming-rules/:id` | Autenticado/Admin | Consultar y actualizar reglas |
+| POST | `/api/naming-rules/preview` | Autenticado | Generar vista previa segura |
 
 Las respuestas siguen el formato:
 
@@ -124,7 +131,7 @@ La conexión real y la ejecución de migraciones requieren un servidor MySQL con
 ## Estado de fases
 
 - [x] Fase 1: configuración, datos, migraciones, seeders, autenticación y usuarios.
-- [ ] Fase 2: expedientes, tipos de documento y reglas de nombres.
+- [x] Fase 2: expedientes, tipos de documento y reglas de nombres.
 - [ ] Fase 3: carga, OCR, clasificación y extracción.
 - [ ] Fase 4: revisión, aprobación, renombrado y almacenamiento.
 - [ ] Fase 5: carga masiva, auditoría completa, métricas y cobertura integral.

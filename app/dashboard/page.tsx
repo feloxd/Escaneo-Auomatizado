@@ -14,8 +14,8 @@ export default async function DashboardPage() {
   ];
   const phases = [
     ["1", "Base segura y acceso", "Modelos, migraciones, usuarios y JWT", "Terminada"],
-    ["2", "Catálogos y expedientes", "Tipos, reglas de nombre y titulares", "Siguiente"],
-    ["3", "Digitalización inteligente", "Carga, OCR y clasificación", "Pendiente"],
+    ["2", "Catálogos y expedientes", "Tipos, reglas de nombre y titulares", "Terminada"],
+    ["3", "Digitalización inteligente", "Carga, OCR y clasificación", "Siguiente"],
     ["4", "Revisión y resguardo", "Aprobación, renombrado y almacenamiento", "Pendiente"],
     ["5", "Operación a escala", "Carga masiva, métricas y cobertura", "Pendiente"],
   ];
@@ -42,10 +42,10 @@ export default async function DashboardPage() {
           <div className="panel-head"><h2>Avance de implementación</h2><span>MVP · 5 fases</span></div>
           <div className="phase-list">
             {phases.map((phase, index) => (
-              <div className={`phase-item ${index === 0 ? "done" : ""}`} key={phase[0]}>
-                <span className="phase-number">{index === 0 ? "✓" : phase[0]}</span>
+              <div className={`phase-item ${index < 2 ? "done" : ""}`} key={phase[0]}>
+                <span className="phase-number">{index < 2 ? "✓" : phase[0]}</span>
                 <div><strong>{phase[1]}</strong><p>{phase[2]}</p></div>
-                <span className={`tag ${index === 0 ? "ready" : ""}`}>{phase[3]}</span>
+                <span className={`tag ${index < 2 ? "ready" : ""}`}>{phase[3]}</span>
               </div>
             ))}
           </div>
@@ -65,7 +65,7 @@ export default async function DashboardPage() {
         </section>
       </div>
       <div className="notice">
-        <strong>Fase 1 lista.</strong> Los indicadores documentales se activarán cuando se implemente la carga y el procesamiento OCR.
+        <strong>Fases 1 y 2 listas.</strong> Expedientes, tipos documentales y reglas de nombres ya operan con MySQL.
       </div>
     </div>
   );
