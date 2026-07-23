@@ -1,6 +1,6 @@
 # Expediente Digital
 
-Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar documentos. Este repositorio contiene las **Fases 1 y 2 funcionales**: base técnica, autenticación, usuarios, expedientes, tipos documentales y reglas configurables de nombres.
+Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar documentos. Este repositorio contiene las **Fases 1, 2 y 3 funcionales**: base técnica, autenticación, catálogos, expedientes, carga segura, OCR y clasificación documental.
 
 ## Arquitectura
 
@@ -9,6 +9,10 @@ Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar docume
 - **Route Handlers** REST en `app/api`.
 - **MySQL + Sequelize** con migraciones y seeders de Sequelize CLI.
 - Capas separadas en `src`: configuración, modelos, repositorios, servicios, middleware, validadores y utilidades.
+- **Tesseract.js** con datos de idioma español incluidos localmente; no descarga modelos durante la operación.
+- Extracción de texto embebido y rasterización OCR de PDF con `pdfjs-dist` y `@napi-rs/canvas`.
+- Abstracciones `OCRProvider`, `DocumentClassifier`, `StorageProvider` y `FileNamingService`.
+- Cola en memoria de un trabajador para que la carga responda sin esperar al OCR.
 - JWT con access token de corta duración y refresh token rotatorio.
 - Cookies `httpOnly`, `SameSite=Strict`; `Secure` se activa en producción.
 - Refresh tokens almacenados únicamente como hash SHA-256.
@@ -83,6 +87,12 @@ repositorio. El archivo `.env.local` está ignorado por Git.
 | GET/POST | `/api/naming-rules` | Autenticado/Admin | Listar y crear reglas |
 | GET/PATCH | `/api/naming-rules/:id` | Autenticado/Admin | Consultar y actualizar reglas |
 | POST | `/api/naming-rules/preview` | Autenticado | Generar vista previa segura |
+| GET | `/api/documents` | Autenticado | Listar y filtrar documentos |
+| POST | `/api/documents/upload` | Autenticado | Carga individual y encolado |
+| POST | `/api/documents/bulk-upload` | Autenticado | Carga de hasta 20 archivos |
+| GET/PATCH | `/api/documents/:id` | Autenticado | Detalle y corrección de metadatos |
+| POST | `/api/documents/:id/process` | Autenticado | Encolar procesamiento |
+| POST | `/api/documents/:id/retry` | Autenticado | Reintentar un documento |
 
 Las respuestas siguen el formato:
 
@@ -117,6 +127,22 @@ La migración inicial crea:
 
 Se usa borrado lógico en usuarios, documentos y tipos de documento.
 
+## Digitalización y controles de archivo
+
+- Formatos admitidos: PDF, JPG, JPEG y PNG.
+- Tamaño máximo configurable con `MAX_FILE_SIZE` (10 MB por defecto).
+- Validación coordinada de extensión, MIME y firma binaria real.
+- Nombres originales saneados; las rutas internas nunca se exponen al cliente.
+- Hash SHA-256 para rechazar documentos duplicados.
+- PDFs con texto embebido se procesan directamente; PDFs escaneados e imágenes usan OCR.
+- Clasificación por palabras clave configurables y confianza combinada de 0 a 100.
+- Extracción de nombre, apellidos, fecha, folio, expediente, matrícula, CURP, RFC e identificación.
+- Los errores quedan registrados y pueden reintentarse desde la bandeja documental.
+
+El almacenamiento local vive en `storage/`, que está ignorado por Git. La interfaz
+`StorageProvider` permite sustituirlo por S3, Google Drive, OneDrive u otro destino
+sin cambiar los controladores HTTP.
+
 ## Verificación
 
 ```bash
@@ -132,7 +158,7 @@ La conexión real y la ejecución de migraciones requieren un servidor MySQL con
 
 - [x] Fase 1: configuración, datos, migraciones, seeders, autenticación y usuarios.
 - [x] Fase 2: expedientes, tipos de documento y reglas de nombres.
-- [ ] Fase 3: carga, OCR, clasificación y extracción.
+- [x] Fase 3: carga individual/masiva, OCR, clasificación, extracción y reintentos.
 - [ ] Fase 4: revisión, aprobación, renombrado y almacenamiento.
 - [ ] Fase 5: carga masiva, auditoría completa, métricas y cobertura integral.
 

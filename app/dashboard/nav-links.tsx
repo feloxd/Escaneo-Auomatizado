@@ -8,8 +8,8 @@ type NavItem = { href: string; icon: string; label: string };
 const operationItems: NavItem[] = [
   { href: "/dashboard", icon: "⌂", label: "Resumen" },
   { href: "/dashboard/expedientes", icon: "▱", label: "Expedientes" },
-  { href: "#documentos", icon: "▤", label: "Documentos" },
-  { href: "#carga", icon: "⇧", label: "Carga" },
+  { href: "/dashboard/documentos", icon: "▤", label: "Documentos" },
+  { href: "/dashboard/carga", icon: "⇧", label: "Carga" },
 ];
 
 const adminItems: NavItem[] = [
