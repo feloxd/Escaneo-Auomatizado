@@ -205,8 +205,8 @@ export class DocumentProcessingLog extends Model<
 }
 
 export class AuditLog extends Model<
-  InferAttributes<AuditLog>,
-  InferCreationAttributes<AuditLog>
+  InferAttributes<AuditLog, { omit: "user" | "document" }>,
+  InferCreationAttributes<AuditLog, { omit: "user" | "document" }>
 > {
   declare id: CreationOptional<number>;
   declare userId: ForeignKey<User["id"]> | null;
@@ -219,6 +219,8 @@ export class AuditLog extends Model<
   declare errorMessage: string | null;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare user?: NonAttribute<User>;
+  declare document?: NonAttribute<Document>;
 }
 
 let initialized = false;
@@ -421,8 +423,11 @@ export function initializeModels(sequelize: Sequelize = getSequelize()) {
   Document.belongsTo(StorageDestination, { foreignKey: "storageDestinationId", as: "storageDestination" });
   Document.hasMany(DocumentExtractedField, { foreignKey: "documentId", as: "extractedFields" });
   Document.hasMany(DocumentProcessingLog, { foreignKey: "documentId", as: "processingLogs" });
+  DocumentProcessingLog.belongsTo(Document, { foreignKey: "documentId", as: "document" });
   Document.hasMany(AuditLog, { foreignKey: "documentId", as: "auditLogs" });
+  AuditLog.belongsTo(Document, { foreignKey: "documentId", as: "document" });
   User.hasMany(AuditLog, { foreignKey: "userId", as: "auditLogs" });
+  AuditLog.belongsTo(User, { foreignKey: "userId", as: "user" });
 
   initialized = true;
 }

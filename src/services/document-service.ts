@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { getEnv } from "@/src/config/env";
 import { AppError } from "@/src/lib/errors";
+import type { AccessTokenPayload } from "@/src/lib/security";
 import { Document, DocumentExtractedField } from "@/src/models";
 import { documentRepository } from "@/src/repositories/document-repository";
 import { processingQueue } from "@/src/services/processing-queue";
@@ -13,13 +14,24 @@ type ListInput = z.infer<typeof documentListSchema>;
 type UpdateInput = z.infer<typeof updateDocumentSchema>;
 
 export class DocumentService {
-  list(input: ListInput) {
-    return documentRepository.list(input);
+  list(input: ListInput, actor: AccessTokenPayload) {
+    return documentRepository.list({
+      ...input,
+      ...(actor.role === "operador" ? { uploadedById: Number(actor.sub) } : {}),
+    });
   }
 
   async get(id: number) {
     const document = await documentRepository.findById(id);
     if (!document) throw new AppError(404, "DOCUMENT_NOT_FOUND", "Documento no encontrado.");
+    return document;
+  }
+
+  async getForActor(id: number, actor: AccessTokenPayload) {
+    const document = await this.get(id);
+    if (actor.role === "operador" && document.uploadedById !== Number(actor.sub)) {
+      throw new AppError(403, "FORBIDDEN_DOCUMENT", "No tienes permisos para consultar este documento.");
+    }
     return document;
   }
 
@@ -71,8 +83,8 @@ export class DocumentService {
     }
   }
 
-  async update(id: number, input: UpdateInput) {
-    const document = await this.get(id);
+  async update(id: number, input: UpdateInput, actor?: AccessTokenPayload) {
+    const document = actor ? await this.getForActor(id, actor) : await this.get(id);
     if (document.status === "completado") {
       throw new AppError(409, "DOCUMENT_FINALIZED", "Un documento resguardado ya no puede modificarse.");
     }
@@ -109,13 +121,23 @@ export class DocumentService {
     return (await documentReviewService.regenerateProposedName(id))!;
   }
 
-  async enqueue(id: number) {
-    const document = await this.get(id);
+  async enqueue(id: number, actor?: AccessTokenPayload) {
+    const document = actor ? await this.getForActor(id, actor) : await this.get(id);
     if (!document.storageKey) {
       throw new AppError(409, "DOCUMENT_WITHOUT_FILE", "El documento no tiene un archivo disponible.");
     }
     await document.update({ status: "pendiente", errorMessage: null });
     return processingQueue.enqueue(id);
+  }
+
+  async remove(id: number, actor: AccessTokenPayload) {
+    const document = await this.getForActor(id, actor);
+    if (document.status === "completado" && actor.role !== "admin") {
+      throw new AppError(403, "FINAL_DOCUMENT_ADMIN_ONLY", "Solo un administrador puede eliminar un documento resguardado.");
+    }
+    if (document.storageKey) await storageProvider.remove(document.storageKey);
+    await document.destroy();
+    return document;
   }
 }
 

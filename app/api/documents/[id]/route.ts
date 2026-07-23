@@ -13,8 +13,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    requireApiUser(request);
-    return success(await documentService.get(parseNumericId((await params).id)));
+    const currentUser = requireApiUser(request);
+    return success(await documentService.getForActor(parseNumericId((await params).id), currentUser));
   } catch (error) {
     return apiError(error);
   }
@@ -27,12 +27,22 @@ export async function PATCH(
   try {
     const currentUser = requireApiUser(request);
     const id = parseNumericId((await params).id);
-    const previous = await documentService.get(id);
-    const updated = await documentService.update(id, updateDocumentSchema.parse(await request.json()));
+    const previous = await documentService.getForActor(id, currentUser);
+    const input = updateDocumentSchema.parse(await request.json());
+    const updated = await documentService.update(
+      id,
+      input,
+      currentUser,
+    );
+    const action = input.documentTypeId !== undefined
+      ? "corregir_clasificacion"
+      : input.fields
+        ? "modificar_campos_documento"
+        : "asignar_expediente";
     await auditService.record({
       userId: Number(currentUser.sub),
       documentId: id,
-      action: "actualizar_documento",
+      action,
       previousValue: previous.toJSON(),
       newValue: updated.toJSON(),
       ipAddress: requestIp(request),
@@ -44,3 +54,25 @@ export async function PATCH(
   }
 }
 
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const currentUser = requireApiUser(request);
+    const id = parseNumericId((await params).id);
+    const previous = await documentService.getForActor(id, currentUser);
+    await documentService.remove(id, currentUser);
+    await auditService.record({
+      userId: Number(currentUser.sub),
+      documentId: id,
+      action: "eliminar_documento",
+      previousValue: previous.toJSON(),
+      ipAddress: requestIp(request),
+      result: "exito",
+    });
+    return success({ id, deleted: true });
+  } catch (error) {
+    return apiError(error);
+  }
+}

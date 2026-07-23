@@ -11,6 +11,7 @@ import { fieldExtractor } from "@/src/services/field-extractor";
 import { fileNamingService } from "@/src/services/file-naming-service";
 import { ocrProvider } from "@/src/services/ocr-provider";
 import { storageProvider } from "@/src/services/storage-provider";
+import { auditService } from "@/src/services/audit-service";
 
 async function log(
   documentId: number,
@@ -18,6 +19,7 @@ async function log(
   status: "iniciado" | "completado" | "error",
   message: string,
   metadata: Record<string, unknown> | null = null,
+  startedAt = new Date(),
 ) {
   return DocumentProcessingLog.create({
     documentId,
@@ -25,7 +27,7 @@ async function log(
     status,
     message,
     metadata,
-    startedAt: new Date(),
+    startedAt,
     finishedAt: status === "iniciado" ? null : new Date(),
   });
 }
@@ -34,8 +36,16 @@ export class DocumentProcessingService {
   async process(documentId: number) {
     const document = await documentRepository.findById(documentId);
     if (!document || !document.storageKey) return;
+    const processStartedAt = new Date();
     await document.update({ status: "procesando", errorMessage: null });
-    await log(documentId, "procesamiento", "iniciado", "Procesamiento en segundo plano iniciado.");
+    await log(
+      documentId,
+      "procesamiento",
+      "iniciado",
+      "Procesamiento en segundo plano iniciado.",
+      null,
+      processStartedAt,
+    );
 
     try {
       const buffer = await storageProvider.read(document.storageKey);
@@ -115,11 +125,33 @@ export class DocumentProcessingService {
       await log(documentId, "procesamiento", "completado", "Documento listo para revisión.", {
         proposedName: storedName,
         fields: fields.length,
+      }, processStartedAt);
+      await auditService.record({
+        userId: document.uploadedById,
+        documentId,
+        action: "procesar_ocr",
+        previousValue: { status: "pendiente" },
+        newValue: {
+          status: "requiere_revision",
+          confidence: combinedConfidence,
+          fields: fields.length,
+          durationMs: Date.now() - processStartedAt.getTime(),
+        },
+        result: "exito",
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Error de procesamiento desconocido.";
       await document.update({ status: "error", errorMessage: message });
-      await log(documentId, "procesamiento", "error", message);
+      await log(documentId, "procesamiento", "error", message, null, processStartedAt);
+      await auditService.record({
+        userId: document.uploadedById,
+        documentId,
+        action: "procesar_ocr",
+        previousValue: { status: "procesando" },
+        newValue: { status: "error", durationMs: Date.now() - processStartedAt.getTime() },
+        result: "error",
+        errorMessage: message,
+      });
     }
   }
 
@@ -134,4 +166,3 @@ export class DocumentProcessingService {
 }
 
 export const documentProcessingService = new DocumentProcessingService();
-

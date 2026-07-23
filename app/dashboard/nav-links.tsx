@@ -13,6 +13,7 @@ const operationItems: NavItem[] = [
 ];
 
 const adminItems: NavItem[] = [
+  { href: "/dashboard/auditoria", icon: "◎", label: "Auditoría" },
   { href: "/dashboard/usuarios", icon: "♙", label: "Usuarios" },
   { href: "/dashboard/tipos-documento", icon: "◫", label: "Tipos de documento" },
   { href: "/dashboard/reglas-nombres", icon: "Aa", label: "Reglas de nombres" },

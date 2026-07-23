@@ -14,6 +14,7 @@ export type DocumentListQuery = {
   status?: DocumentStatus;
   documentTypeId?: number;
   caseId?: number;
+  uploadedById?: number;
   limit: number;
 };
 
@@ -40,6 +41,7 @@ export class DocumentRepository {
         ...(query.status ? { status: query.status } : {}),
         ...(query.documentTypeId ? { documentTypeId: query.documentTypeId } : {}),
         ...(query.caseId ? { caseId: query.caseId } : {}),
+        ...(query.uploadedById ? { uploadedById: query.uploadedById } : {}),
       },
       include: summaryIncludes,
       order: [["createdAt", "DESC"]],

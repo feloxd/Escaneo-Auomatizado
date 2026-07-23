@@ -17,7 +17,7 @@ export async function POST(
     const currentUser = requireApiUser(request);
     const id = parseNumericId((await params).id);
     const input = rejectDocumentSchema.parse(await request.json());
-    const previous = await documentService.get(id);
+    const previous = await documentService.getForActor(id, currentUser);
     const updated = await documentReviewService.reject(id, Number(currentUser.sub), input.reason);
     await auditService.record({
       userId: Number(currentUser.sub),
@@ -33,4 +33,3 @@ export async function POST(
     return apiError(error);
   }
 }
-

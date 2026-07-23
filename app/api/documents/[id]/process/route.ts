@@ -11,10 +11,9 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    requireApiUser(request);
-    return success(await documentService.enqueue(parseNumericId((await params).id)), 202);
+    const currentUser = requireApiUser(request);
+    return success(await documentService.enqueue(parseNumericId((await params).id), currentUser), 202);
   } catch (error) {
     return apiError(error);
   }
 }
-

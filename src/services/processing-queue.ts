@@ -1,8 +1,13 @@
 import { documentProcessingService } from "@/src/services/document-processing-service";
 
-type QueueSnapshot = { waiting: number[]; active: number | null };
+export type QueueSnapshot = { waiting: number[]; active: number | null };
 
-class InMemoryProcessingQueue {
+export interface ProcessingQueue {
+  enqueue(documentId: number): QueueSnapshot;
+  snapshot(): QueueSnapshot;
+}
+
+export class InMemoryProcessingQueue implements ProcessingQueue {
   private waiting: number[] = [];
   private active: number | null = null;
 
@@ -38,4 +43,3 @@ const queueGlobal = globalThis as typeof globalThis & {
 
 export const processingQueue =
   queueGlobal.documentProcessingQueue ??= new InMemoryProcessingQueue();
-

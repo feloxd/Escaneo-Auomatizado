@@ -8,11 +8,10 @@ export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {
-    requireApiUser(request);
+    const currentUser = requireApiUser(request);
     const query = documentListSchema.parse(Object.fromEntries(request.nextUrl.searchParams));
-    return success(await documentService.list(query));
+    return success(await documentService.list(query, currentUser));
   } catch (error) {
     return apiError(error);
   }
 }
-

@@ -176,6 +176,21 @@ export default function DocumentInbox() {
     }
   }
 
+  async function removeDocument() {
+    if (!selected || !window.confirm("¿Eliminar este documento y su archivo almacenado?")) return;
+    setPending(true);
+    const response = await fetch(`/api/documents/${selected.id}`, { method: "DELETE" });
+    const body = await response.json();
+    if (!response.ok) {
+      setMessage(body.error?.message ?? "No fue posible eliminar el documento.");
+    } else {
+      setSelected(null);
+      setMessage("Documento eliminado y operación registrada en auditoría.");
+      await load();
+    }
+    setPending(false);
+  }
+
   const reviewable = selected?.status === "requiere_revision";
   const editable = selected && selected.status !== "completado";
 
@@ -311,6 +326,7 @@ export default function DocumentInbox() {
               {selected.status === "rechazado" && <p className="action-help">Corrige los campos y guarda para devolver el documento a revisión.</p>}
               {selected.status === "completado" && <p className="action-help success">El archivo está en su carpeta definitiva y ya no admite cambios.</p>}
               {selected.status === "error" && <button className="primary-button" onClick={() => retry(selected.id)}>Reintentar procesamiento</button>}
+              <button className="delete-document-button" disabled={pending} onClick={removeDocument}>Eliminar documento</button>
               <details className="processing-details">
                 <summary>Bitácora de procesamiento</summary>
                 <div className="processing-timeline">

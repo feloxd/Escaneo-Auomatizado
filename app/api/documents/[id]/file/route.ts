@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { apiError } from "@/src/lib/api";
 import { parseNumericId } from "@/src/lib/ids";
-import { requireApiUser } from "@/src/middlewares/auth";
+import { requireApiUser, requestIp } from "@/src/middlewares/auth";
+import { auditService } from "@/src/services/audit-service";
+import { documentService } from "@/src/services/document-service";
 import { documentReviewService } from "@/src/services/document-review-service";
 
 export const runtime = "nodejs";
@@ -19,14 +21,24 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    requireApiUser(request);
-    const { document, buffer } = await documentReviewService.read(
-      parseNumericId((await params).id),
-    );
+    const currentUser = requireApiUser(request);
+    const id = parseNumericId((await params).id);
+    await documentService.getForActor(id, currentUser);
+    const { document, buffer } = await documentReviewService.read(id);
     const requestedName = document.storedName ?? document.originalName;
     const disposition = request.nextUrl.searchParams.get("download") === "1"
       ? "attachment"
       : "inline";
+    if (disposition === "attachment") {
+      await auditService.record({
+        userId: Number(currentUser.sub),
+        documentId: id,
+        action: "descargar_documento",
+        newValue: { fileName: requestedName, size: buffer.length },
+        ipAddress: requestIp(request),
+        result: "exito",
+      });
+    }
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": document.mimeType,
@@ -41,4 +53,3 @@ export async function GET(
     return apiError(error);
   }
 }
-

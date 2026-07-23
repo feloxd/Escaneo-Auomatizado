@@ -34,10 +34,19 @@ export async function POST(request: NextRequest) {
           result: "exito",
         });
       } catch (error) {
+        const message = error instanceof Error ? error.message : "No fue posible cargar el archivo.";
         results.push({
           success: false,
           fileName: file.name,
-          error: error instanceof Error ? error.message : "No fue posible cargar el archivo.",
+          error: message,
+        });
+        await auditService.record({
+          userId: Number(currentUser.sub),
+          action: "cargar_documento_lote",
+          newValue: { originalName: file.name, size: file.size },
+          ipAddress: requestIp(request),
+          result: "error",
+          errorMessage: message,
         });
       }
     }
@@ -50,4 +59,3 @@ export async function POST(request: NextRequest) {
     return apiError(error);
   }
 }
-

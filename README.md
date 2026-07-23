@@ -1,6 +1,6 @@
 # Expediente Digital
 
-Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar documentos. Este repositorio contiene las **Fases 1 a 4 funcionales**: base técnica, autenticación, catálogos, expedientes, carga segura, OCR, clasificación, revisión humana y almacenamiento definitivo.
+Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar documentos. Este repositorio contiene el **MVP completo en sus cinco fases**: autenticación, catálogos, expedientes, carga individual y masiva, OCR, clasificación, revisión humana, almacenamiento definitivo, auditoría y métricas.
 
 ## Arquitectura
 
@@ -13,8 +13,11 @@ Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar docume
 - Extracción de texto embebido y rasterización OCR de PDF con `pdfjs-dist` y `@napi-rs/canvas`.
 - Abstracciones `OCRProvider`, `DocumentClassifier`, `StorageProvider` y `FileNamingService`.
 - Cola en memoria de un trabajador para que la carga responda sin esperar al OCR.
+- Interfaz `ProcessingQueue` preparada para sustituir la cola local por Redis, BullMQ o RabbitMQ.
 - Flujo de revisión humana con correcciones, aprobación/rechazo y trazabilidad del responsable.
 - Nomenclatura definitiva por reglas configurables y control de colisiones mediante sufijos de versión.
+- Dashboard operativo con tiempos de proceso, estados, clasificaciones frecuentes y actividad reciente.
+- Bitácora administrativa con filtros, valores anterior/nuevo, usuario, documento, IP y resultado.
 - JWT con access token de corta duración y refresh token rotatorio.
 - Cookies `httpOnly`, `SameSite=Strict`; `Secure` se activa en producción.
 - Refresh tokens almacenados únicamente como hash SHA-256.
@@ -98,6 +101,8 @@ repositorio. El archivo `.env.local` está ignorado por Git.
 | GET | `/api/documents/:id/file` | Autenticado | Previsualizar o descargar el archivo |
 | POST | `/api/documents/:id/approve` | Autenticado | Aprobar, renombrar y resguardar |
 | POST | `/api/documents/:id/reject` | Autenticado | Rechazar con motivo trazable |
+| DELETE | `/api/documents/:id` | Propietario/Admin | Eliminar documento y archivo |
+| GET | `/api/audit-logs` | Administrador | Consultar y filtrar auditoría |
 
 Las respuestas siguen el formato:
 
@@ -147,6 +152,8 @@ Se usa borrado lógico en usuarios, documentos y tipos de documento.
 - La aprobación mueve el archivo a `processed/<expediente>/<carpeta_tipo>/` usando la regla de nombre activa.
 - Si el nombre ya existe, se conserva el archivo previo y se genera una versión `_V2`, `_V3`, etc.
 - Los documentos completados quedan bloqueados para evitar cambios posteriores al resguardo.
+- Los operadores solo pueden consultar y modificar los documentos que cargaron; el administrador conserva visibilidad global.
+- La carga masiva procesa cada archivo de forma independiente, muestra su avance y permite reintentar únicamente los fallidos.
 
 El almacenamiento local vive en `storage/`, que está ignorado por Git. La interfaz
 `StorageProvider` permite sustituirlo por S3, Google Drive, OneDrive u otro destino
@@ -169,6 +176,6 @@ La conexión real y la ejecución de migraciones requieren un servidor MySQL con
 - [x] Fase 2: expedientes, tipos de documento y reglas de nombres.
 - [x] Fase 3: carga individual/masiva, OCR, clasificación, extracción y reintentos.
 - [x] Fase 4: revisión, corrección, aprobación/rechazo, renombrado y almacenamiento.
-- [ ] Fase 5: cola persistente, métricas operativas, auditoría ampliada y cobertura integral.
+- [x] Fase 5: carga masiva con seguimiento, auditoría, dashboard, pruebas y documentación.
 
-La estructura ya incluye las tablas que utilizarán las siguientes fases, evitando una migración disruptiva del núcleo.
+El MVP queda funcional de extremo a extremo. Para una operación distribuida de mayor escala, la interfaz de cola permite incorporar Redis/BullMQ o RabbitMQ sin modificar los controladores HTTP ni el procesamiento documental.
