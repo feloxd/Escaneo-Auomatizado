@@ -133,11 +133,12 @@ export class StorageDestination extends Model<
 }
 
 export class Document extends Model<
-  InferAttributes<Document>,
-  InferCreationAttributes<Document>
+  InferAttributes<Document, { omit: "uploadedBy" | "reviewedBy" | "case" | "documentType" | "extractedFields" | "processingLogs" }>,
+  InferCreationAttributes<Document, { omit: "uploadedBy" | "reviewedBy" | "case" | "documentType" | "extractedFields" | "processingLogs" }>
 > {
   declare id: CreationOptional<number>;
   declare uploadedById: ForeignKey<User["id"]>;
+  declare reviewedById: ForeignKey<User["id"]> | null;
   declare caseId: ForeignKey<CaseFile["id"]> | null;
   declare documentTypeId: ForeignKey<DocumentType["id"]> | null;
   declare storageDestinationId: ForeignKey<StorageDestination["id"]> | null;
@@ -153,9 +154,24 @@ export class Document extends Model<
   declare classificationReason: string | null;
   declare storageKey: string | null;
   declare errorMessage: string | null;
+  declare reviewedAt: Date | null;
+  declare reviewNotes: string | null;
   declare deletedAt: Date | null;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare uploadedBy?: NonAttribute<User>;
+  declare reviewedBy?: NonAttribute<User>;
+  declare case?: NonAttribute<CaseFile>;
+  declare documentType?: NonAttribute<DocumentType>;
+  declare extractedFields?: NonAttribute<DocumentExtractedField[]>;
+  declare processingLogs?: NonAttribute<DocumentProcessingLog[]>;
+
+  override toJSON() {
+    const values = { ...this.get({ plain: true }) } as Record<string, unknown>;
+    delete values.storageKey;
+    delete values.sha256;
+    return values;
+  }
 }
 
 export class DocumentExtractedField extends Model<
@@ -318,6 +334,7 @@ export function initializeModels(sequelize: Sequelize = getSequelize()) {
     {
       id: { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
       uploadedById: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+      reviewedById: DataTypes.INTEGER.UNSIGNED,
       caseId: DataTypes.INTEGER.UNSIGNED,
       documentTypeId: DataTypes.INTEGER.UNSIGNED,
       storageDestinationId: DataTypes.INTEGER.UNSIGNED,
@@ -333,6 +350,8 @@ export function initializeModels(sequelize: Sequelize = getSequelize()) {
       classificationReason: DataTypes.TEXT,
       storageKey: DataTypes.STRING(500),
       errorMessage: DataTypes.TEXT,
+      reviewedAt: DataTypes.DATE,
+      reviewNotes: DataTypes.TEXT,
       deletedAt: DataTypes.DATE,
       createdAt: DataTypes.DATE,
       updatedAt: DataTypes.DATE,
@@ -392,6 +411,8 @@ export function initializeModels(sequelize: Sequelize = getSequelize()) {
   NamingRule.belongsTo(DocumentType, { foreignKey: "documentTypeId", as: "documentType" });
   User.hasMany(Document, { foreignKey: "uploadedById", as: "documents" });
   Document.belongsTo(User, { foreignKey: "uploadedById", as: "uploadedBy" });
+  User.hasMany(Document, { foreignKey: "reviewedById", as: "reviewedDocuments" });
+  Document.belongsTo(User, { foreignKey: "reviewedById", as: "reviewedBy" });
   CaseFile.hasMany(Document, { foreignKey: "caseId", as: "documents" });
   Document.belongsTo(CaseFile, { foreignKey: "caseId", as: "case" });
   DocumentType.hasMany(Document, { foreignKey: "documentTypeId", as: "documents" });

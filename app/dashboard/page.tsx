@@ -26,8 +26,8 @@ export default async function DashboardPage() {
     ["1", "Base segura y acceso", "Modelos, migraciones, usuarios y JWT", "Terminada"],
     ["2", "Catálogos y expedientes", "Tipos, reglas de nombre y titulares", "Terminada"],
     ["3", "Digitalización inteligente", "Carga, OCR y clasificación", "Terminada"],
-    ["4", "Revisión y resguardo", "Aprobación, renombrado y almacenamiento", "Siguiente"],
-    ["5", "Operación a escala", "Carga masiva, métricas y cobertura", "Pendiente"],
+    ["4", "Revisión y resguardo", "Aprobación, renombrado y almacenamiento", "Terminada"],
+    ["5", "Operación a escala", "Métricas, cola persistente y cobertura", "Siguiente"],
   ];
   return (
     <div className="content">
@@ -52,10 +52,10 @@ export default async function DashboardPage() {
           <div className="panel-head"><h2>Avance de implementación</h2><span>MVP · 5 fases</span></div>
           <div className="phase-list">
             {phases.map((phase, index) => (
-              <div className={`phase-item ${index < 3 ? "done" : ""}`} key={phase[0]}>
-                <span className="phase-number">{index < 3 ? "✓" : phase[0]}</span>
+              <div className={`phase-item ${index < 4 ? "done" : ""}`} key={phase[0]}>
+                <span className="phase-number">{index < 4 ? "✓" : phase[0]}</span>
                 <div><strong>{phase[1]}</strong><p>{phase[2]}</p></div>
-                <span className={`tag ${index < 3 ? "ready" : ""}`}>{phase[3]}</span>
+                <span className={`tag ${index < 4 ? "ready" : ""}`}>{phase[3]}</span>
               </div>
             ))}
           </div>
@@ -75,7 +75,7 @@ export default async function DashboardPage() {
         </section>
       </div>
       <div className="notice">
-        <strong>Fases 1, 2 y 3 listas.</strong> La carga segura, OCR, clasificación, extracción y cola de procesamiento ya operan con MySQL.
+        <strong>Fases 1 a 4 listas.</strong> El flujo ya permite cargar, procesar, corregir, aprobar, renombrar y resguardar documentos con trazabilidad en MySQL.
       </div>
     </div>
   );

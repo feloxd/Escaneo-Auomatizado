@@ -18,9 +18,15 @@ export type DocumentListQuery = {
 };
 
 const summaryIncludes = [
-  { model: DocumentType, as: "documentType", attributes: ["id", "name", "code"], required: false },
+  {
+    model: DocumentType,
+    as: "documentType",
+    attributes: ["id", "name", "code", "namingTemplate", "destinationFolder", "expectedFields"],
+    required: false,
+  },
   { model: CaseFile, as: "case", attributes: ["id", "caseNumber", "holderName"], required: false },
   { model: User, as: "uploadedBy", attributes: ["id", "name"], required: false },
+  { model: User, as: "reviewedBy", attributes: ["id", "name"], required: false },
 ];
 
 export class DocumentRepository {
@@ -60,4 +66,3 @@ export class DocumentRepository {
 }
 
 export const documentRepository = new DocumentRepository();
-

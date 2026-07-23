@@ -9,7 +9,7 @@ export default function DocumentsPage() {
       <div className="page-heading">
         <div>
           <h1>Bandeja documental</h1>
-          <p>Consulta el avance del OCR, la clasificación sugerida y los campos detectados.</p>
+          <p>Revisa el OCR, corrige metadatos y aprueba el resguardo definitivo de cada documento.</p>
         </div>
         <span className="date-chip">Actualización automática</span>
       </div>
@@ -17,4 +17,3 @@ export default function DocumentsPage() {
     </div>
   );
 }
-

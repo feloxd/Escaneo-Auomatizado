@@ -21,7 +21,13 @@ export const documentListSchema = z.object({
 export const updateDocumentSchema = z.object({
   caseId: z.number().int().positive().nullable().optional(),
   documentTypeId: z.number().int().positive().nullable().optional(),
-  status: z.enum(["requiere_revision", "aprobado", "rechazado"]).optional(),
   fields: z.record(z.string().min(1).max(100), z.string().trim().max(500).nullable()).optional(),
 }).refine((value) => Object.keys(value).length > 0, "Debes enviar al menos un cambio.");
 
+export const approveDocumentSchema = z.object({
+  notes: z.string().trim().max(1000).nullable().optional(),
+});
+
+export const rejectDocumentSchema = z.object({
+  reason: z.string().trim().min(3, "Indica el motivo del rechazo.").max(1000),
+});

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { getEnv } from "@/src/config/env";
@@ -6,6 +6,7 @@ import { getEnv } from "@/src/config/env";
 export interface StorageProvider {
   saveTemporary(buffer: Buffer, extension: string): Promise<string>;
   read(key: string): Promise<Buffer>;
+  exists(key: string): Promise<boolean>;
   move(key: string, destination: string): Promise<string>;
   remove(key: string): Promise<void>;
 }
@@ -34,6 +35,16 @@ export class LocalStorageProvider implements StorageProvider {
     return readFile(this.resolveKey(key));
   }
 
+  async exists(key: string) {
+    try {
+      await access(this.resolveKey(key));
+      return true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+      throw error;
+    }
+  }
+
   async move(key: string, destination: string) {
     const current = this.resolveKey(key);
     const target = this.resolveKey(destination);
@@ -50,4 +61,3 @@ export class LocalStorageProvider implements StorageProvider {
 }
 
 export const storageProvider: StorageProvider = new LocalStorageProvider();
-

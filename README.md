@@ -1,6 +1,6 @@
 # Expediente Digital
 
-Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar documentos. Este repositorio contiene las **Fases 1, 2 y 3 funcionales**: base técnica, autenticación, catálogos, expedientes, carga segura, OCR y clasificación documental.
+Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar documentos. Este repositorio contiene las **Fases 1 a 4 funcionales**: base técnica, autenticación, catálogos, expedientes, carga segura, OCR, clasificación, revisión humana y almacenamiento definitivo.
 
 ## Arquitectura
 
@@ -13,6 +13,8 @@ Sistema web para digitalizar, clasificar, revisar, renombrar y resguardar docume
 - Extracción de texto embebido y rasterización OCR de PDF con `pdfjs-dist` y `@napi-rs/canvas`.
 - Abstracciones `OCRProvider`, `DocumentClassifier`, `StorageProvider` y `FileNamingService`.
 - Cola en memoria de un trabajador para que la carga responda sin esperar al OCR.
+- Flujo de revisión humana con correcciones, aprobación/rechazo y trazabilidad del responsable.
+- Nomenclatura definitiva por reglas configurables y control de colisiones mediante sufijos de versión.
 - JWT con access token de corta duración y refresh token rotatorio.
 - Cookies `httpOnly`, `SameSite=Strict`; `Secure` se activa en producción.
 - Refresh tokens almacenados únicamente como hash SHA-256.
@@ -69,7 +71,7 @@ Los usuarios iniciales se configuran únicamente mediante las variables locales
 `DEMO_ADMIN_*` y `DEMO_OPERATOR_*`. No guardes credenciales reales en el
 repositorio. El archivo `.env.local` está ignorado por Git.
 
-## API disponible en Fase 1
+## API disponible
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
@@ -93,6 +95,9 @@ repositorio. El archivo `.env.local` está ignorado por Git.
 | GET/PATCH | `/api/documents/:id` | Autenticado | Detalle y corrección de metadatos |
 | POST | `/api/documents/:id/process` | Autenticado | Encolar procesamiento |
 | POST | `/api/documents/:id/retry` | Autenticado | Reintentar un documento |
+| GET | `/api/documents/:id/file` | Autenticado | Previsualizar o descargar el archivo |
+| POST | `/api/documents/:id/approve` | Autenticado | Aprobar, renombrar y resguardar |
+| POST | `/api/documents/:id/reject` | Autenticado | Rechazar con motivo trazable |
 
 Las respuestas siguen el formato:
 
@@ -138,6 +143,10 @@ Se usa borrado lógico en usuarios, documentos y tipos de documento.
 - Clasificación por palabras clave configurables y confianza combinada de 0 a 100.
 - Extracción de nombre, apellidos, fecha, folio, expediente, matrícula, CURP, RFC e identificación.
 - Los errores quedan registrados y pueden reintentarse desde la bandeja documental.
+- Los metadatos pueden corregirse antes de aprobar; las correcciones quedan marcadas como humanas.
+- La aprobación mueve el archivo a `processed/<expediente>/<carpeta_tipo>/` usando la regla de nombre activa.
+- Si el nombre ya existe, se conserva el archivo previo y se genera una versión `_V2`, `_V3`, etc.
+- Los documentos completados quedan bloqueados para evitar cambios posteriores al resguardo.
 
 El almacenamiento local vive en `storage/`, que está ignorado por Git. La interfaz
 `StorageProvider` permite sustituirlo por S3, Google Drive, OneDrive u otro destino
@@ -159,7 +168,7 @@ La conexión real y la ejecución de migraciones requieren un servidor MySQL con
 - [x] Fase 1: configuración, datos, migraciones, seeders, autenticación y usuarios.
 - [x] Fase 2: expedientes, tipos de documento y reglas de nombres.
 - [x] Fase 3: carga individual/masiva, OCR, clasificación, extracción y reintentos.
-- [ ] Fase 4: revisión, aprobación, renombrado y almacenamiento.
-- [ ] Fase 5: carga masiva, auditoría completa, métricas y cobertura integral.
+- [x] Fase 4: revisión, corrección, aprobación/rechazo, renombrado y almacenamiento.
+- [ ] Fase 5: cola persistente, métricas operativas, auditoría ampliada y cobertura integral.
 
 La estructura ya incluye las tablas que utilizarán las siguientes fases, evitando una migración disruptiva del núcleo.

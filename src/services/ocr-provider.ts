@@ -1,6 +1,9 @@
 import { createCanvas } from "@napi-rs/canvas";
 import spanishData from "@tesseract.js-data/spa";
 import { createWorker } from "tesseract.js";
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { getEnv } from "@/src/config/env";
 
 export type OcrResult = { text: string; confidence: number; pages: number };
 
@@ -8,12 +11,25 @@ export interface OCRProvider {
   recognize(buffer: Buffer, mimeType: string): Promise<OcrResult>;
 }
 
-async function recognizeImage(input: Buffer): Promise<OcrResult> {
-  const worker = await createWorker(spanishData.code, undefined, {
-    langPath: spanishData.langPath,
+async function createSpanishWorker() {
+  const cachePath = path.resolve(getEnv().STORAGE_PATH, "ocr-cache");
+  const langPath = path.resolve(
+    process.cwd(),
+    "node_modules",
+    "@tesseract.js-data",
+    "spa",
+    "4.0.0",
+  );
+  await mkdir(cachePath, { recursive: true });
+  return createWorker(spanishData.code, undefined, {
+    langPath,
     gzip: spanishData.gzip,
-    cacheMethod: "none",
+    cachePath,
   });
+}
+
+async function recognizeImage(input: Buffer): Promise<OcrResult> {
+  const worker = await createSpanishWorker();
   try {
     const { data } = await worker.recognize(input);
     return {
@@ -48,11 +64,7 @@ async function recognizePdf(buffer: Buffer): Promise<OcrResult> {
     return { text: embeddedText, confidence: 97, pages: pdf.numPages };
   }
 
-  const worker = await createWorker(spanishData.code, undefined, {
-    langPath: spanishData.langPath,
-    gzip: spanishData.gzip,
-    cacheMethod: "none",
-  });
+  const worker = await createSpanishWorker();
   try {
     const texts: string[] = [];
     const confidences: number[] = [];

@@ -4,6 +4,7 @@ import { AppError } from "@/src/lib/errors";
 import { Document, DocumentExtractedField } from "@/src/models";
 import { documentRepository } from "@/src/repositories/document-repository";
 import { processingQueue } from "@/src/services/processing-queue";
+import { documentReviewService } from "@/src/services/document-review-service";
 import { storageProvider } from "@/src/services/storage-provider";
 import { validateUpload } from "@/src/services/file-validation-service";
 import type { documentListSchema, updateDocumentSchema } from "@/src/validators/document";
@@ -42,6 +43,7 @@ export class DocumentService {
     try {
       const document = await Document.create({
         uploadedById,
+        reviewedById: null,
         caseId: caseId ?? null,
         documentTypeId: null,
         storageDestinationId: null,
@@ -57,6 +59,8 @@ export class DocumentService {
         classificationReason: null,
         storageKey,
         errorMessage: null,
+        reviewedAt: null,
+        reviewNotes: null,
         deletedAt: null,
       });
       processingQueue.enqueue(document.id);
@@ -69,6 +73,9 @@ export class DocumentService {
 
   async update(id: number, input: UpdateInput) {
     const document = await this.get(id);
+    if (document.status === "completado") {
+      throw new AppError(409, "DOCUMENT_FINALIZED", "Un documento resguardado ya no puede modificarse.");
+    }
     if (input.fields) {
       for (const [fieldName, fieldValue] of Object.entries(input.fields)) {
         const current = await DocumentExtractedField.findOne({ where: { documentId: id, fieldName } });
@@ -88,9 +95,18 @@ export class DocumentService {
     await document.update({
       ...(input.caseId !== undefined ? { caseId: input.caseId } : {}),
       ...(input.documentTypeId !== undefined ? { documentTypeId: input.documentTypeId } : {}),
-      ...(input.status ? { status: input.status } : {}),
+      ...(document.status === "rechazado" ? {
+        status: "requiere_revision" as const,
+        reviewedById: null,
+        reviewedAt: null,
+        reviewNotes: null,
+      } : {}),
     });
-    return this.get(id);
+    if (input.documentTypeId === null) {
+      await document.update({ storedName: null });
+      return this.get(id);
+    }
+    return (await documentReviewService.regenerateProposedName(id))!;
   }
 
   async enqueue(id: number) {
@@ -104,4 +120,3 @@ export class DocumentService {
 }
 
 export const documentService = new DocumentService();
-
