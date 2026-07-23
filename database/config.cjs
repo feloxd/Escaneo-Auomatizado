@@ -9,6 +9,8 @@ const base = {
   port: Number(process.env.DATABASE_PORT || 3306),
   dialect: "mysql",
   logging: false,
+  seederStorage: "sequelize",
+  seederStorageTableName: "SequelizeData",
   define: {
     underscored: true,
     timestamps: true,

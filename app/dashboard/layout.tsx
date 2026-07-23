@@ -1,14 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getPageUser } from "@/src/middlewares/auth";
 import LogoutButton from "./logout-button";
-
-const baseNav = [
-  { href: "/dashboard", icon: "⌂", label: "Resumen" },
-  { href: "#", icon: "▤", label: "Documentos" },
-  { href: "#", icon: "⇧", label: "Carga" },
-  { href: "#", icon: "▱", label: "Expedientes" },
-];
+import { AdminNav, OperationNav } from "./nav-links";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getPageUser();
@@ -23,19 +16,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
         <span className="nav-label">Operación</span>
         <nav className="nav-list" aria-label="Navegación principal">
-          {baseNav.map((item) => (
-            <Link className={`nav-item ${item.href === "/dashboard" ? "active" : ""}`} href={item.href} key={item.label}>
-              <span className="nav-icon">{item.icon}</span>{item.label}
-            </Link>
-          ))}
+          <OperationNav />
         </nav>
         {user.role === "admin" && (
           <>
             <span className="nav-label">Administración</span>
             <nav className="nav-list" aria-label="Administración">
-              <Link className="nav-item" href="/dashboard/usuarios"><span className="nav-icon">♙</span>Usuarios</Link>
-              <Link className="nav-item" href="#"><span className="nav-icon">◫</span>Tipos de documento</Link>
-              <Link className="nav-item" href="#"><span className="nav-icon">⚙</span>Configuración</Link>
+              <AdminNav />
             </nav>
           </>
         )}
